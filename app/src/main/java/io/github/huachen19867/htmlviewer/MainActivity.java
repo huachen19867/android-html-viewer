@@ -11,6 +11,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.DocumentsContract;
 import android.text.TextUtils;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
@@ -26,6 +27,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
@@ -34,6 +36,8 @@ import android.widget.Toast;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -221,6 +225,10 @@ public final class MainActivity extends Activity {
             toast("按返回键退出全屏");
             return true;
         });
+        menu.getMenu().add("页面参数").setOnMenuItemClickListener(item -> {
+            editPageParameters();
+            return true;
+        });
         menu.getMenu().add(allowNetwork ? "关闭网页联网" : "允许网页联网")
                 .setOnMenuItemClickListener(item -> {
                     if (allowNetwork) {
@@ -234,6 +242,51 @@ public final class MainActivity extends Activity {
                     return true;
                 });
         menu.show();
+    }
+
+    private void editPageParameters() {
+        String currentUrl = web.getUrl();
+        Uri current = Uri.parse(currentUrl == null ? page.url() : currentUrl);
+        if (!page.owns(current)) {
+            return;
+        }
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        input.setHint("名称=值");
+        input.setText(current.getEncodedQuery());
+        input.setSelection(input.length());
+        FrameLayout field = new FrameLayout(this);
+        field.setPadding(dp(24), 0, dp(24), 0);
+        field.addView(input, new FrameLayout.LayoutParams(-1, -2));
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("页面参数")
+                .setMessage("按网页支持的格式输入多个参数，用 & 分隔。")
+                .setView(field)
+                .setNegativeButton("取消", null)
+                .setPositiveButton("应用", null)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(view -> {
+                    String query = input.getText().toString().trim();
+                    Uri updated = current.buildUpon().encodedQuery(query.isEmpty() ? null : query).build();
+                    try {
+                        if (query.indexOf('#') >= 0) {
+                            throw new URISyntaxException(query, "Fragment delimiter");
+                        }
+                        new URI(updated.toString());
+                    } catch (URISyntaxException invalid) {
+                        input.setError("请检查格式，空格和 # 等字符需要使用 URL 编码。");
+                        return;
+                    }
+                    if (updated.equals(current)) {
+                        web.reload();
+                    } else {
+                        web.loadUrl(updated.toString());
+                    }
+                    dialog.dismiss();
+                }));
+        dialog.show();
     }
 
     private void setNetwork(boolean enabled) {

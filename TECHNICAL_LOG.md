@@ -1,5 +1,9 @@
 # 技术日志
 
+## 2026-11-26 v1.0.1 支持页面参数
+
+部分 Canvas 网页会主动降低内部渲染分辨率。在「更多 → 页面参数」加入通用 URL 参数输入，保留当前本地页面路径和锚点，交给原网页读取查询参数。Android WebView 的默认缩放设置沿用首版。仍使用首版发布证书，构建和 APK 签名验证通过。安卓真机交互待验证。
+
 ## 2026-11-26 首版通用 Android HTML 查看器
 
 Android 原生 Activity 和系统 WebView，使用 Java 17、Gradle 8.9、AGP 8.7.3、编译及目标 SDK 35，最低 SDK 26。用 Android 官方 [Storage Samples](https://github.com/android/storage-samples/tree/4aee388a401243a954300c677b91fa098a5daf4e) 对照系统文件与目录授权流程。
